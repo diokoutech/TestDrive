@@ -113,4 +113,30 @@ public class DriverController : ControllerBase
             return StatusCode(500, $"Erreur : {ex.Message}");
         }
     }
+
+    /// <summary>
+    /// Crée un dossier dans Google Drive (parent optionnel). Si aucun parent fourni,
+    /// utilise GoogleDrive:FolderId, sinon la racine du Drive partagé (GoogleDrive:DriveId).
+    /// </summary>
+    [HttpPost("folder")] // 👉 POST api/driver/folder
+    public async Task<IActionResult> CreateFolder([FromForm] string name, [FromForm] string parentFolderId)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                return BadRequest("Le nom du dossier est requis.");
+
+            // Déterminer le parent: priorité à l'argument; sinon config
+            var parent = !string.IsNullOrWhiteSpace(parentFolderId)
+                ? parentFolderId
+                : _configuration["GoogleDrive:FolderId"];
+
+            var folderId = await _googleDriveService.CreateFolderAsync(name, parent);
+            return Ok(new { message = "Dossier créé", folderId });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, $"Erreur : {ex.Message}");
+        }
+    }
 }
